@@ -1,0 +1,169 @@
+import { useEffect, useState } from "react";
+import { SubjectDetails } from "../types";
+import { Button } from "../../ui/button";
+import { Loader2, Pencil, Plus } from "lucide-react";
+import { FormProvider, useForm } from "react-hook-form";
+import Form from "../../form/Form";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "../../ui/form";
+import z from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { request } from "@/CubeFetcher";
+import { toast } from "react-toastify";
+import CreateModal from "@/components/common/CreateModal";
+import { t } from "i18next";
+
+const formSchema = z.object({
+  name_ar: z.string().nonempty("الحقل مطلوب"),
+  name_en: z.string().nonempty("الحقل مطلوب"),
+});
+
+export default function CreateSubject({
+  edit,
+  id,
+}: {
+  edit?: boolean;
+  id?: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["contacts", "subjects", id],
+    queryFn: () => request<SubjectDetails>(`/admin/contact-us-subjects/${id}`),
+    enabled: !!edit && !!id && !isOpen,
+  });
+
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: { name_ar: "", name_en: "" },
+  });
+
+  useEffect(() => {
+    if (data?.data?.name_ar) {
+      form.setValue("name_ar", data.data.name_ar);
+    }
+    if (data?.data?.name_en) {
+      form.setValue("name_en", data.data.name_en);
+    }
+  }, [data?.data, form]);
+
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (values: z.infer<typeof formSchema>) => {
+      const res = edit
+        ? await request(`/admin/contact-us-subjects/${id}`, {
+            method: "POST",
+            body: {
+              _method: "put",
+              ...values,
+            },
+          })
+        : await request("/admin/contact-us-subjects", {
+            method: "POST",
+            body: {
+              ...values,
+            },
+          });
+
+      if (res.success) {
+        queryClient.invalidateQueries({ queryKey: ["contacts", "subjects"] });
+        toast.success(edit ? t("actions.updated") : t("actions.added"));
+        setIsOpen(false);
+      }
+      return res;
+    },
+    onError: (e: any) => {
+      if (e.errors.errors) toast.error(e.errors.errors);
+      setIsOpen(false);
+    },
+  });
+
+  const onSubmit = (values: any) => mutation.mutate(values);
+  return (
+    <CreateModal
+      isOpen={isOpen}
+      setIsOpen={setIsOpen}
+      trigger={
+        edit ? (
+          <Button variant="outline" size="sm" className="py-1 px-2 rounded-sm">
+            <Pencil className="h-4 w-4 text-camel" />
+          </Button>
+        ) : (
+          <Button variant="ghost" className="w-full text-brand-500">
+            <Plus className="h-4 w-4" /> {t("inquiries.add")}
+          </Button>
+        )
+      }
+    >
+      <div>
+        <h1 className="text-2xl mb-3">
+          {edit ? t("inquiries.edit") : t("inquiries.addTitle")}
+        </h1>
+
+        {isLoading ? (
+          <div className="py-4 flex justify-center">
+            <Loader2 className="w-4 h-4 animate-spin" />
+          </div>
+        ) : (
+          <FormProvider {...form}>
+            <Form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                name="name_ar"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("terms.arTitle")}</FormLabel>
+                    <FormControl>
+                      <input
+                        {...field}
+                        className="w-full px-3 py-2 rounded-xl bg-gray-100"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                name="name_en"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("terms.enTitle")}</FormLabel>
+                    <FormControl>
+                      <input
+                        {...field}
+                        className="w-full px-3 py-2 rounded-xl bg-gray-100"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex gap-3 mt-4">
+                <Button
+                  className="px-4 py-2 rounded-xl bg-brand-500  hover:bg-brand-600 text-white text-sm"
+                  type="submit"
+                  isLoading={mutation.isPending}
+                >
+                  {t("actions.save")}
+                </Button>
+
+                <Button variant="secondary" onClick={() => setIsOpen(false)}>
+                  {t("actions.cancel")}
+                </Button>
+              </div>
+            </Form>
+          </FormProvider>
+        )}
+      </div>
+    </CreateModal>
+  );
+}

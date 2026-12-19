@@ -1,0 +1,40 @@
+stages:
+  - deploy
+
+deploy_dev:
+  stage: deploy
+  only:
+    - dev
+  tags:
+    - dash-dev  
+
+  variables:
+    PROJECT_PATH: /home/ataya/admin-v3.ataya.sa/horse-auction-admin
+    NODE_OPTIONS: "--max-old-space-size=4096"
+    HOME: /home/gitlab-runner
+
+  before_script:
+    - git config --global --add safe.directory $PROJECT_PATH || true
+    - echo "🚀 Starting admin deployment..."
+
+  script:
+    - cd $PROJECT_PATH
+    - git stash --include-untracked || true
+    - git fetch origin dev
+    - git reset --hard origin/dev
+    - npm ci --prefer-offline
+    - npm run build
+
+    # Fix permissions for Apache
+    - chmod -R o+rx dist/
+    - sudo chown -R ataya:ataya dist/
+
+    - echo "✅ Admin deployment completed!"
+
+  after_script:
+    - echo "📝 Deployment finished at $(date)"
+
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - node_modules/

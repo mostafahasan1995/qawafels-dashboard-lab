@@ -1,0 +1,58 @@
+name: Dashboard CI (experimental)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: "--max-old-space-size=4096"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Prepare env (placeholder from .env.example)
+        run: cp .env.example .env.production
+
+      - name: Install dependencies (npm ci)
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Lint (non-blocking)
+        continue-on-error: true
+        run: npm run lint || echo "lint reported issues (non-blocking)"
+
+      - name: Build (tsc -b + vite build)
+        run: npm run build
+
+      - name: Verify build output
+        run: |
+          test -f dist/index.html
+          echo "dist/index.html generated OK"
+          du -sh dist
+          ls -1 dist | head
+
+      - name: Preview smoke test
+        run: |
+          npx vite preview --port 4173 --host 127.0.0.1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 25); do
+            if curl -sf http://127.0.0.1:4173/ >/dev/null; then ok=1; break; fi
+            sleep 1
+          done
+          echo "HTTP status:"; curl -sI http://127.0.0.1:4173/ | head -1
+          kill $PID 2>/dev/null || true
+          test "$ok" = "1"
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-dist
+          path: dist
+          if-no-files-found: error

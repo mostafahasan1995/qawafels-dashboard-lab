@@ -1,0 +1,147 @@
+/* ===== Reset and base styles for the editable area ===== */
+.ProseMirror {
+  outline: none; /* Remove focus outline */
+  border: none; /* Remove any borders */
+  background: transparent; /* Transparent to inherit container background */
+  padding: 0; /* Reset padding */
+  margin: 0; /* Reset margin */
+  min-height: 1.5rem; /* Ensure it has some height */
+  white-space: pre-wrap; /* Preserve line breaks */
+  word-break: break-word; /* Wrap long words */
+  font-family: inherit; /* Inherit font from container */
+  font-size: 1rem; /* Default font size */
+  line-height: 1.5; /* Default line height */
+  color: inherit; /* Text color from container */
+}
+
+/* Remove extra margins for first and last paragraphs */
+.ProseMirror p:first-child {
+  margin-top: 0;
+}
+.ProseMirror p:last-child {
+  margin-bottom: 0;
+}
+
+/* Wrapper from EditorContent — ensure mount node fills width and clicks reach ProseMirror */
+.tiptap-editor-root {
+  width: 100%;
+  min-height: 120px;
+}
+.tiptap-editor-root .ProseMirror {
+  min-height: 112px;
+  width: 100%;
+  cursor: text;
+  box-sizing: border-box;
+}
+
+/* Optional: placeholder style */
+.ProseMirror p.is-empty::before {
+  content: attr(data-placeholder);
+  color: #9ca3af; /* Tailwind gray-400 */
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* ===== Your existing tiptap styles ===== */
+.tiptap {
+  :first-child {
+    margin-top: 0;
+  }
+
+  /* List styles */
+  ul,
+  ol {
+    padding: 0 1rem;
+    margin: 1.25rem 1rem 1.25rem 0.4rem;
+
+    li p {
+      margin-top: 0.25em;
+      margin-bottom: 0.25em;
+    }
+  }
+
+  /* Heading styles */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: 1.1;
+    margin-top: 2.5rem;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2 {
+    margin-top: 3.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-size: 1rem;
+  }
+
+  /* Code and preformatted text styles */
+  code {
+    background-color: var(--purple-light);
+    border-radius: 0.4rem;
+    color: var(--black);
+    font-size: 0.85rem;
+    padding: 0.25em 0.3em;
+  }
+
+  pre {
+    background: var(--black);
+    border-radius: 0.5rem;
+    color: var(--white);
+    font-family: "cairo", monospace;
+    margin: 1.5rem 0;
+    padding: 0.75rem 1rem;
+
+    code {
+      background: none;
+      color: inherit;
+      font-size: 0.8rem;
+      padding: 0;
+    }
+  }
+
+  blockquote {
+    border-left: 3px solid var(--gray-3);
+    margin: 1.5rem 0;
+    padding-left: 1rem;
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--gray-2);
+    margin: 2rem 0;
+  }
+}
+
+/* ===== Optional: remove extra margin for headings inside ProseMirror ===== */
+.ProseMirror h1,
+.ProseMirror h2,
+.ProseMirror h3,
+.ProseMirror h4,
+.ProseMirror h5,
+.ProseMirror h6 {
+  margin-top: 0;
+  margin-bottom: 0;
+}
